@@ -47,6 +47,9 @@ Required CSVs:
 ```
 data/olist/olist_orders_dataset.csv
 data/olist/olist_order_items_dataset.csv
+data/olist/customers_dataset.csv
+data/olist/products_dataset.csv
+data/olist/sellers_dataset.csv
 ```
 
 ## Getting Started
