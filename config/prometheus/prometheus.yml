@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: ecommrt_producer
+    static_configs:
+      - targets: ["producer:2112"]
+    metrics_path: /metrics
+
+  - job_name: ecommrt_consumer
+    static_configs:
+      - targets:
+          - "ecommrt-consumer-1:2113"
+          - "ecommrt-consumer-2:2113"
+          - "ecommrt-consumer-3:2113"
+    metrics_path: /metrics
+    relabel_configs:
+      - source_labels: [__address__]
+        regex: "(.+):2113"
+        target_label: instance
+        replacement: "${1}"

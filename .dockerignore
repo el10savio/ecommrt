@@ -1,0 +1,31 @@
+# Git
+.git/
+.gitignore
+
+# Infrastructure config
+data/
+db/
+clickhouse/
+config/
+grafana/
+
+# Docker / compose
+docker-compose.yml
+Dockerfile
+
+# Docs and scripts
+*.md
+setup.sh
+Makefile
+architecture.py
+architecture.png
+
+# Test artifacts
+coverage.out
+*.test
+
+# Claude / OS / IDE
+.claude/
+.DS_Store
+.idea/
+.vscode/

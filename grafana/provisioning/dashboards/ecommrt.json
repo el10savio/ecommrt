@@ -1,0 +1,417 @@
+{
+  "title": "eCommerce Real Time CDC Pipeline",
+  "uid": "ecommrt-cdc",
+  "schemaVersion": 38,
+  "version": 4,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "timezone": "browser",
+  "editable": true,
+  "tags": ["ecommrt", "cdc", "kafka"],
+  "panels": [
+
+    {
+      "id": 100,
+      "type": "row",
+      "title": "Business KPIs",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "id": 1,
+      "title": "Total Orders Processed",
+      "type": "stat",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT count() AS total FROM ecommrt.orders FINAL WHERE _deleted = 0",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "justifyMode": "center", "textMode": "auto", "orientation": "auto" }
+    },
+    {
+      "id": 2,
+      "title": "Total Revenue",
+      "type": "stat",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT round(sum(price), 2) AS total_revenue FROM ecommrt.order_items FINAL WHERE _deleted = 0",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "justifyMode": "center", "textMode": "auto", "orientation": "auto" }
+    },
+    {
+      "id": 3,
+      "title": "Avg Order Value",
+      "type": "stat",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT round(avg(order_total), 2) AS avg_order_value FROM (SELECT order_id, sum(price) AS order_total FROM ecommrt.order_items FINAL WHERE _deleted = 0 GROUP BY order_id)",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "justifyMode": "center", "textMode": "auto", "orientation": "auto" }
+    },
+    {
+      "id": 4,
+      "title": "Unique Customers",
+      "type": "stat",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT uniq(dictGetOrDefault('ecommrt.customers_dict', 'customer_unique_id', customer_id, customer_id)) AS unique_customers FROM ecommrt.orders FINAL WHERE _deleted = 0",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] }
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none", "justifyMode": "center", "textMode": "auto", "orientation": "auto" }
+    },
+
+    {
+      "id": 101,
+      "type": "row",
+      "title": "Live Trends",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 }
+    },
+    {
+      "id": 5,
+      "title": "Orders per Minute",
+      "description": "Orders landing in ClickHouse per minute via the producer pipeline",
+      "type": "timeseries",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT toStartOfMinute(created_at) AS time, count() AS orders FROM ecommrt.orders FINAL WHERE _deleted = 0 AND $__timeFilter(created_at) GROUP BY 1 ORDER BY 1",
+        "format": 1, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 20 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["sum"] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Revenue per Minute",
+      "description": "Reads from the pre-aggregated SummingMergeTree — no runtime JOIN or FINAL scan",
+      "type": "timeseries",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT minute AS time, sum(revenue) AS revenue FROM ecommrt.revenue_by_minute WHERE $__timeFilter(minute) GROUP BY time ORDER BY time",
+        "format": 1, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD", "custom": { "lineWidth": 2, "fillOpacity": 15 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["sum"] },
+        "tooltip": { "mode": "single" }
+      }
+    },
+
+    {
+      "id": 102,
+      "type": "row",
+      "title": "Leaderboards",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 14 }
+    },
+    {
+      "id": 7,
+      "title": "Top 10 Products by Orders",
+      "type": "table",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 10, "w": 8, "x": 0, "y": 15 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT product_id, count() AS orders, round(sum(price), 2) AS revenue FROM ecommrt.order_items FINAL WHERE _deleted = 0 GROUP BY product_id ORDER BY orders DESC LIMIT 10",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": [{ "matcher": { "id": "byName", "options": "revenue" }, "properties": [{ "id": "unit", "value": "currencyUSD" }] }]
+      },
+      "options": { "sortBy": [{ "displayName": "orders", "desc": true }] }
+    },
+    {
+      "id": 8,
+      "title": "Top 10 Customers by Order Count",
+      "type": "table",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 10, "w": 8, "x": 8, "y": 15 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT dictGetOrDefault('ecommrt.customers_dict', 'customer_unique_id', customer_id, customer_id) AS customer_unique_id, count() AS order_count FROM ecommrt.orders FINAL WHERE _deleted = 0 GROUP BY customer_unique_id ORDER BY order_count DESC LIMIT 10",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": []
+      },
+      "options": { "sortBy": [{ "displayName": "order_count", "desc": true }] }
+    },
+    {
+      "id": 9,
+      "title": "Top 10 Sellers by Revenue",
+      "type": "table",
+      "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+      "gridPos": { "h": 10, "w": 8, "x": 16, "y": 15 },
+      "targets": [{
+        "datasource": { "type": "grafana-clickhouse-datasource", "uid": "clickhouse" },
+        "rawSql": "SELECT seller_id, count() AS items_sold, round(sum(price), 2) AS revenue FROM ecommrt.order_items FINAL WHERE _deleted = 0 GROUP BY seller_id ORDER BY revenue DESC LIMIT 10",
+        "format": 0, "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": [{ "matcher": { "id": "byName", "options": "revenue" }, "properties": [{ "id": "unit", "value": "currencyUSD" }] }]
+      },
+      "options": { "sortBy": [{ "displayName": "revenue", "desc": true }] }
+    },
+
+    {
+      "id": 103,
+      "type": "row",
+      "title": "Pipeline Health",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 25 }
+    },
+    {
+      "id": 10,
+      "title": "Event Throughput",
+      "description": "Published vs consumed per second: gap indicates backpressure",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 26 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(producer_events_published_total{job=\"ecommrt_producer\"}[1m])",
+          "legendFormat": "published / sec", "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(consumer_events_consumed_total{job=\"ecommrt_consumer\"}[1m]))",
+          "legendFormat": "consumed / sec (all replicas)", "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "ops", "custom": { "lineWidth": 2, "fillOpacity": 10 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["mean", "lastNotNull"] },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Kafka Consumer Lag",
+      "description": "Messages behind high-water mark: should stay near 0",
+      "type": "gauge",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 26 },
+      "targets": [{
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "expr": "max(consumer_kafka_lag{job=\"ecommrt_consumer\"})",
+        "legendFormat": "max lag", "refId": "A"
+      }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short", "min": 0,
+          "thresholds": { "mode": "absolute", "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 500 },
+            { "color": "red", "value": 5000 }
+          ]}
+        },
+        "overrides": []
+      },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "showThresholdLabels": false, "showThresholdMarkers": true }
+    },
+    {
+      "id": 12,
+      "title": "Write Latency p99: Kafka & Postgres",
+      "description": "p99 publish and insert latency: high values signal broker or DB pressure",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 34 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.99, rate(producer_kafka_publish_latency_seconds_bucket{job=\"ecommrt_producer\"}[2m]))",
+          "legendFormat": "kafka p99", "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.99, sum by (le)(rate(consumer_postgres_write_latency_seconds_bucket{job=\"ecommrt_consumer\"}[2m])))",
+          "legendFormat": "postgres p99 (all replicas)", "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s", "custom": { "lineWidth": 2, "fillOpacity": 5 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["mean", "lastNotNull"] },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+    {
+      "id": 13,
+      "title": "Errors & Duplicate Skips",
+      "description": "Publish errors and consumer errors indicate pipeline faults; duplicate skips are expected on replay",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 34 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(producer_publish_errors_total{job=\"ecommrt_producer\"}[1m])",
+          "legendFormat": "publish errors / sec", "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(consumer_errors_total{job=\"ecommrt_consumer\"}[1m]))",
+          "legendFormat": "consumer errors / sec (all replicas)", "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate(consumer_duplicate_skips_total{job=\"ecommrt_consumer\"}[1m]))",
+          "legendFormat": "duplicate skips / sec (all replicas)", "refId": "C"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "ops", "custom": { "lineWidth": 2, "fillOpacity": 5 } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "publish errors / sec" }, "properties": [{ "id": "color", "value": { "fixedColor": "red", "mode": "fixed" } }] },
+          { "matcher": { "id": "byName", "options": "consumer errors / sec" }, "properties": [{ "id": "color", "value": { "fixedColor": "orange", "mode": "fixed" } }] }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "calcs": ["mean", "lastNotNull"] },
+        "tooltip": { "mode": "multi" }
+      }
+    },
+
+    {
+      "id": 104,
+      "type": "row",
+      "title": "Application Metrics",
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 42 }
+    },
+    {
+      "id": 14,
+      "title": "CPU Usage: per container",
+      "description": "CPU cores consumed per container. An outlier consumer above the rest signals a hot partition or processing stall.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 43 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "rate(process_cpu_seconds_total{job=~\"ecommrt_producer|ecommrt_consumer\"}[1m])",
+          "legendFormat": "{{instance}}", "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "percentunit", "custom": { "lineWidth": 2, "fillOpacity": 0 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 15,
+      "title": "Memory RSS: per container",
+      "description": "Resident set size per container. Steady upward trend on any single consumer indicates a goroutine or allocation leak.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 43 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "process_resident_memory_bytes{job=~\"ecommrt_producer|ecommrt_consumer\"}",
+          "legendFormat": "{{instance}}", "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "bytes", "custom": { "lineWidth": 2, "fillOpacity": 0 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    },
+    {
+      "id": 16,
+      "title": "Goroutines: per container",
+      "description": "Live goroutine count per container. All consumers should track together; divergence means one is leaking goroutines.",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 43 },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "go_goroutines{job=~\"ecommrt_producer|ecommrt_consumer\"}",
+          "legendFormat": "{{instance}}", "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "custom": { "lineWidth": 2, "fillOpacity": 0 } },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "lastNotNull"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      }
+    }
+
+  ]
+}

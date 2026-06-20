@@ -1,0 +1,23 @@
+# Olist CSV files — download separately; see README Prerequisites
+data/olist/*.csv
+data/olist/*.xlsx
+
+# Go build output
+server
+
+# Env overrides
+.env
+.env.local
+docker-compose.override.yml
+
+# Test artifacts
+coverage.out
+*.test
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+.claude/
+*.swp
+*.swo
