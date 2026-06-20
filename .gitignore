@@ -1,6 +1,7 @@
 # Olist CSV files — download separately; see README Prerequisites
 data/olist/*.csv
 data/olist/*.xlsx
+data/archive.zip
 
 # Go build output
 server
